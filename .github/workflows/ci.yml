@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 26]   # oldest maintained LTS and the version in the Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Syntax check
+        run: for f in src/server.js src/public/app.js scripts/update-countries.js; do node --check "$f"; done
+      - run: npm test
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t gluetarr:ci .
+      - name: Start it and wait for the healthcheck
+        run: |
+          docker run -d --name gluetarr --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges:true -e GLUETUN_CONTROL_URL=http://127.0.0.1:9 gluetarr:ci
+          for i in $(seq 1 30); do
+            status="$(docker inspect -f '{{.State.Health.Status}}' gluetarr)"
+            [ "$status" = healthy ] && exit 0
+            sleep 2
+          done
+          docker logs gluetarr
+          echo "container not healthy: $status"
+          exit 1
