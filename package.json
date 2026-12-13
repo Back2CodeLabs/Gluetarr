@@ -1,8 +1,8 @@
 {
   "name": "gluetun-webui",
   "version": "1.0.0",
-  "description": "Web UI for Gluetun health and monitoring",
-  "license": "MIT",
+  "description": "Web UI for Gluetun monitoring with an allowlisted country switch (fork of gluetun-webui)",
+  "license": "AGPL-3.0-only",
   "main": "src/server.js",
   "engines": {
     "node": ">=20"

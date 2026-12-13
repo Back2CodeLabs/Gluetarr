@@ -10,4 +10,4 @@
   `network_mode: service:gluetun` keep their network. The change is runtime
   only: after Gluetun is recreated it falls back to `SERVER_COUNTRIES`.
 - Containers built from this repository are not published anywhere: build
-  locally with `docker build -t gluetun-webui-local .`.
+  locally with `docker build -t gluetun-webui-local:country .`.

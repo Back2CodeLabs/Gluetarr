@@ -1,67 +1,42 @@
-> **Gluetarr** is a fork of [Sir-Scuzza/gluetun-webui](https://github.com/Sir-Scuzza/gluetun-webui)
-> (based on upstream commit `268a3f3`). Changes in this fork: allowlisted
-> **country switching** through Gluetun's control server, selected-country
-> display, and deployment examples (see [`deploy/`](deploy/)).
-> Upstream code is MIT-licensed (see `LICENSE-UPSTREAM-MIT`); third-party notices in `NOTICE.md`.
+# Gluetarr
 
+A lightweight web UI for monitoring and controlling [Gluetun](https://github.com/qdm12/gluetun),
+the VPN client container for Docker, with an **allowlisted country switch**.
 
-<div align="right">
-  <details>
-    <summary >🌐 Language</summary>
-    <div>
-      <div align="center">
-        <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=en">English</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=zh-CN">简体中文</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=zh-TW">繁體中文</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=ja">日本語</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=ko">한국어</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=hi">हिन्दी</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=th">ไทย</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=fr">Français</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=de">Deutsch</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=es">Español</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=it">Italiano</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=ru">Русский</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=pt">Português</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=nl">Nederlands</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=pl">Polski</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=ar">العربية</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=fa">فارسی</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=tr">Türkçe</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=vi">Tiếng Việt</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=id">Bahasa Indonesia</a>
-        | <a href="https://openaitx.github.io/view.html?user=Sir-Scuzza&project=gluetun-webui&lang=as">অসমীয়া</
-      </div>
-    </div>
-  </details>
-</div>
-
-# Gluetun WebUI
-
-A lightweight web UI for monitoring and controlling [Gluetun](https://github.com/qdm12/gluetun) — the VPN client container for Docker.
-
-![Status: Connected](https://img.shields.io/badge/status-connected-brightgreen)
-![Node 25](https://img.shields.io/badge/node-25--alpine-blue)
+![Node 26](https://img.shields.io/badge/node-26--alpine-blue)
 ![Docker](https://img.shields.io/badge/docker-compose-blue)
+
+> **Gluetarr is a fork of [Sir-Scuzza/gluetun-webui](https://github.com/Sir-Scuzza/gluetun-webui)**
+> (based on upstream commit `268a3f3`). Changes in this fork:
+>
+> - **country switching** through Gluetun's control server, limited to an allowlist,
+>   with the selected country and flags displayed;
+> - **Gluetun secrets are never forwarded to the browser** (Gluetun's `/v1/vpn/settings`
+>   includes the WireGuard private key; upstream passed it through);
+> - `VPN_CONTROLS=false` to hide Start/Stop, a `/api/livez` liveness route, tests and CI;
+> - deployment examples in [`deploy/`](deploy/).
+>
+> The Docker Hub image `scuzza/gluetun-webui` is upstream's and has none of these changes:
+> **build this repository** (see below). Upstream code is MIT-licensed (`LICENSE-UPSTREAM-MIT`),
+> third-party notices are in `NOTICE.md`.
 
 ---
 
 ## Features
 
-- ✨ **Multi-VPN Support** — Monitor & control up to 20 Gluetun instances simultaneously
+- Monitor & control up to 20 Gluetun instances simultaneously
 - Live VPN status banner (connected / paused / disconnected)
 - Public exit IP, country, region, city, and organisation
 - VPN provider, protocol (WireGuard / OpenVPN), server details
 - Port forwarding and DNS status
-- Start / Stop VPN controls
+- **Country switch** (optional, allowlisted) without recreating the containers that share
+  Gluetun's network
+- Start / Stop VPN controls (optional)
 - Auto-refresh with configurable interval (5s – 60s)
 - Last 30 poll ticks colour-coded in history bar
 - Responsive design (mobile, tablet, desktop)
 
----
-
-## Screenshots
-![alt text](image-1.png)
+![Screenshot](image-1.png)
 
 ---
 
@@ -69,73 +44,40 @@ A lightweight web UI for monitoring and controlling [Gluetun](https://github.com
 
 - Docker + Docker Compose
 - Gluetun running with its HTTP control server enabled (default port `8000`)
-- Gluetun and gluetun-webui on the same Docker network
-
-> Supports `linux/amd64` and `linux/arm64` (works on Mac Intel/Apple Silicon, Linux, and Windows).
+- Gluetun and the web UI on the same Docker network
+- Gluetun ≥ 3.39.1 denies every control-server route that is not granted to a role: see
+  [`deploy/gluetun-auth.config.toml.example`](deploy/gluetun-auth.config.toml.example)
 
 ---
 
 ## Quick Start
 
-### Option A1: Single Instance (Recommended)
+Build the image from this repository:
 
-Add `gluetun-webui` to your existing compose file alongside Gluetun:
-
-```yaml
-gluetun-webui:
-  image: scuzza/gluetun-webui:latest
-  container_name: gluetun-webui
-  ports:
-    - "127.0.0.1:3000:3000"
-  environment:
-    - GLUETUN_CONTROL_URL=http://gluetun:8000
-    # Uncomment if Gluetun auth is enabled:
-    #- GLUETUN_API_KEY=yourtoken
-    #- GLUETUN_USER=username
-    #- GLUETUN_PASSWORD=password
-  networks:
-    - your_network_name
-  restart: unless-stopped
-  read_only: true
-  tmpfs:
-    - /tmp
-  security_opt:
-    - no-new-privileges:true
-  cap_drop:
-    - ALL
-  healthcheck:
-    test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/livez"]
-    interval: 30s
-    timeout: 5s
-    start_period: 10s
-    retries: 3
+```bash
+git clone https://github.com/Back2CodeLabs/Gluetarr.git
+cd Gluetarr
+docker build -t gluetun-webui-local:country .
 ```
 
-### Option A2: Multiple Instances
-
-Monitor 2+ Gluetun instances with separate dashboards:
+Then add it to the compose file that runs Gluetun. A complete example, Gluetun included, is in
+[`deploy/compose.example.yml`](deploy/compose.example.yml):
 
 ```yaml
 gluetun-webui:
-  image: scuzza/gluetun-webui:latest
+  image: gluetun-webui-local:country
   container_name: gluetun-webui
-  ports:
-    - "127.0.0.1:3000:3000"
-  environment:
-    - GLUETUN_1_NAME=VPN - London
-    - GLUETUN_1_URL=http://gluetun-1:8000
-    - GLUETUN_1_API_KEY=token1
-    
-    - GLUETUN_2_NAME=VPN - Amsterdam  
-    - GLUETUN_2_URL=http://gluetun-2:8000
-    - GLUETUN_2_API_KEY=token2
-    
-    - GLUETUN_3_NAME=VPN - Singapore
-    - GLUETUN_3_URL=http://gluetun-3:8000
-    - GLUETUN_3_API_KEY=token3
-  networks:
-    - your_network_name
   restart: unless-stopped
+  depends_on:
+    gluetun:
+      condition: service_healthy
+  environment:
+    GLUETUN_CONTROL_URL: http://gluetun:8000
+    GLUETUN_API_KEY: ${GLUETUN_API_KEY}     # same key as in Gluetun's auth config.toml
+    ALLOWED_COUNTRIES: all                  # or France,Romania,Panama; empty = no switch
+    VPN_CONTROLS: "false"                   # if the role has no "PUT /v1/vpn/status"
+  ports:
+    - "127.0.0.1:3000:3000"                 # or a LAN address: the UI has no authentication
   read_only: true
   tmpfs:
     - /tmp
@@ -145,29 +87,32 @@ gluetun-webui:
     - ALL
 ```
 
-### Option B: Build Locally
+The image has a healthcheck on `/api/livez`, which does not depend on Gluetun.
+The UI is available at **http://localhost:3000**.
 
-```bash
-git clone https://github.com/Sir-Scuzza/gluetun-webui.git
-cd gluetun-webui
-docker compose up -d --build
-```
+---
 
-Then run (either option):
+## Country switching
 
-```bash
-docker compose up -d
-```
-
-The UI is available at **http://localhost:3000**
+- `ALLOWED_COUNTRIES` lists the only names that can be sent to Gluetun (exact match), or `all`
+  for every Surfshark WireGuard country in [`src/countries.json`](src/countries.json). Empty
+  disables the feature.
+- Names are Gluetun's spelling (e.g. `Marocco`); `countries.json` holds an optional display label
+  and the ISO code used for the flag. Refresh the catalogue with
+  `node scripts/update-countries.js`.
+- The switch calls Gluetun's `PUT /v1/vpn/settings`: the tunnel restarts inside the same
+  container, so containers using `network_mode: service:gluetun` keep their network. The change
+  is **runtime only**: when Gluetun is recreated it goes back to `SERVER_COUNTRIES`.
+- The route only accepts same-origin JSON requests, is rate limited (5/min) and allows one
+  switch at a time per instance.
 
 ---
 
 ## Network Setup
 
-Both Gluetun and gluetun-webui must be on the same Docker network so `http://gluetun:8000` resolves correctly.
+Both Gluetun and the web UI must be on the same Docker network so `http://gluetun:8000` resolves.
 
-**Same compose file** — just add both services to the same network (most common):
+**Same compose file**: put both services on the same network (most common):
 
 ```yaml
 services:
@@ -183,7 +128,8 @@ networks:
     driver: bridge
 ```
 
-**Separate compose files** — reference Gluetun's existing network as external. Find your network name with `docker network ls`:
+**Separate compose files**: reference Gluetun's existing network as external. Find its name
+with `docker network ls`:
 
 ```yaml
 networks:
@@ -194,63 +140,27 @@ networks:
 
 ---
 
-## Multi-VPN Support
+## Multiple Instances
 
-### Multiple Instances
-
-gluetun-webui supports monitoring and controlling **multiple Gluetun instances simultaneously**. Each instance displays as a separate dashboard in a responsive grid.
-
-**Configuration**: Use numbered environment variables:
-
-```yaml
-gluetun-webui:
-  image: scuzza/gluetun-webui:latest
-  environment:
-    # Instance 1
-    - GLUETUN_1_NAME=VPN 1
-    - GLUETUN_1_URL=http://gluetun-1:8000
-    - GLUETUN_1_API_KEY=token1  # optional
-
-    # Instance 2
-    - GLUETUN_2_NAME=VPN 2
-    - GLUETUN_2_URL=http://gluetun-2:8000
-    - GLUETUN_2_API_KEY=token2  # optional
-
-    # Instance 3
-    - GLUETUN_3_NAME=VPN 3
-    - GLUETUN_3_URL=http://gluetun-3:8000
-    - GLUETUN_3_USER=admin
-    - GLUETUN_3_PASSWORD=secret  # optional (HTTP Basic auth)
-```
-
-**Supported**: Up to 20 instances (via `GLUETUN_1_URL` through `GLUETUN_20_URL`)  
-**Responsive**: 1 full-width dashboard → 2 half-width → 3 third-width → 4 quarter-width → scrollable at 5+
-
-### Backward Compatibility
-
-If no numbered variables are configured, falls back to **legacy single-instance mode**:
+Each instance displays as a separate dashboard in a responsive grid. Use numbered environment
+variables, up to 20 (`GLUETUN_1_URL` through `GLUETUN_20_URL`):
 
 ```yaml
 environment:
-  - GLUETUN_CONTROL_URL=http://gluetun:8000  # legacy
-  - GLUETUN_API_KEY=token
+  - GLUETUN_1_NAME=VPN 1
+  - GLUETUN_1_URL=http://gluetun-1:8000
+  - GLUETUN_1_API_KEY=token1        # optional
+
+  - GLUETUN_2_NAME=VPN 2
+  - GLUETUN_2_URL=http://gluetun-2:8000
+  - GLUETUN_2_USER=admin            # optional (HTTP Basic auth)
+  - GLUETUN_2_PASSWORD=secret
 ```
 
-### Per-Instance Authentication
-
-Each instance can have different authentication:
-
-```yaml
-# Instance with API key
-- GLUETUN_1_API_KEY=my-secret-token
-
-# Instance with HTTP Basic auth
-- GLUETUN_2_USER=admin
-- GLUETUN_2_PASSWORD=mysecret
-
-# Instance with no auth
-- GLUETUN_3_URL=http://gluetun-3:8000  # auth optional
-```
+If no numbered variable is set, the single-instance variables are used (`GLUETUN_CONTROL_URL`,
+`GLUETUN_API_KEY`…). Every value can also be read from a Docker secret
+`/run/secrets/<lowercase variable name>` (e.g. `gluetun_api_key`): see
+[`docker-compose.example.yml`](docker-compose.example.yml).
 
 ---
 
@@ -258,45 +168,37 @@ Each instance can have different authentication:
 
 | Variable | Default | Description |
 |---|---|---|
-| `GLUETUN_1_*` to `GLUETUN_20_*` | _(empty)_ | **Multi-instance config** (up to 20 instances) |
-| `GLUETUN_{N}_URL` | – | Gluetun HTTP control server URL for instance N |
+| `GLUETUN_{N}_URL` | – | Gluetun HTTP control server URL for instance N (1 to 20) |
 | `GLUETUN_{N}_NAME` | `Instance {N}` | Display name for instance N |
-| `GLUETUN_{N}_API_KEY` | _(empty)_ | Bearer token for instance N (if auth enabled) |
-| `GLUETUN_{N}_USER` | _(empty)_ | Username for HTTP Basic auth (instance N) |
-| `GLUETUN_{N}_PASSWORD` | _(empty)_ | Password for HTTP Basic auth (instance N) |
-| `GLUETUN_CONTROL_URL` | `http://gluetun:8000` | **Legacy** – single instance only (fallback if no `GLUETUN_1_*` vars) |
-| `GLUETUN_API_KEY` | _(empty)_ | **Legacy** – Bearer token for single instance |
-| `GLUETUN_USER` | _(empty)_ | **Legacy** – Username for HTTP Basic auth |
-| `GLUETUN_PASSWORD` | _(empty)_ | **Legacy** – Password for HTTP Basic auth |
+| `GLUETUN_{N}_API_KEY` | _(empty)_ | API key for instance N, sent as `X-API-Key` |
+| `GLUETUN_{N}_USER` / `GLUETUN_{N}_PASSWORD` | _(empty)_ | HTTP Basic auth for instance N |
+| `GLUETUN_CONTROL_URL` | `http://gluetun:8000` | Single instance (used if no `GLUETUN_1_*` variable) |
+| `GLUETUN_API_KEY`, `GLUETUN_USER`, `GLUETUN_PASSWORD` | _(empty)_ | Single-instance authentication |
+| `ALLOWED_COUNTRIES` | _(empty)_ | Countries the switch may select (comma-separated, exact Gluetun names) or `all`; empty disables the switch |
+| `VPN_CONTROLS` | `true` | `false` hides Start/Stop and disables their routes |
 | `PORT` | `3000` | Port the web UI listens on |
-| `TRUST_PROXY` | `false` | Set to `true` if running behind a reverse proxy (nginx, Traefik, etc.) |
+| `TRUST_PROXY` | `false` | `true` only when running behind a reverse proxy |
 
 ---
 
 ## Security
 
-- Port is bound to `127.0.0.1` — not exposed to the network
-- Container runs as non-root with read-only filesystem and dropped capabilities
-- Rate limiting applied to all API routes
-- Upstream error details are logged server-side only — generic messages returned to the browser
-
-### Reverse-proxy configuration
-
-If you run gluetun-webui behind a reverse proxy (nginx, Traefik, Caddy, etc.), set `TRUST_PROXY=true` in your environment variables:
-
-```yaml
-gluetun-webui:
-  image: scuzza/gluetun-webui:latest
-  environment:
-    - GLUETUN_CONTROL_URL=http://gluetun:8000
-    - TRUST_PROXY=true  # Required for reverse proxies
-```
-
-This allows the app to correctly parse `X-Forwarded-For` and related headers for accurate rate limiting and IP detection. **Note:** Only enable this if you're actually behind a reverse proxy, as it trusts proxy headers from your reverse proxy.
+- **The UI has no authentication.** Bind it to `127.0.0.1` or a LAN address, or put it behind an
+  authenticating reverse proxy. Never expose it to the Internet as is.
+- Only the VPN settings the UI displays are forwarded to the browser: Gluetun's
+  `/v1/vpn/settings` response contains the WireGuard private key and other credentials.
+  **If you ran upstream gluetun-webui (or Gluetarr before this fix) where others could reach it,
+  rotate your WireGuard key.**
+- Grant Gluetun's role only the routes you use; the example grants the 5 read routes plus
+  `PUT /v1/vpn/settings`.
+- Write routes refuse cross-origin requests and are rate limited, as are all API routes.
+- Upstream error details are logged server-side only; the browser gets a generic message.
+- The container runs as non-root with a read-only filesystem and all capabilities dropped.
 
 ### Reverse-proxy authentication
 
-The VPN start/stop controls have no built-in authentication. If you expose the UI beyond localhost, place it behind a reverse proxy with HTTP Basic auth.
+If you expose the UI beyond localhost, put it behind a reverse proxy with authentication, and
+set `TRUST_PROXY=true` so that rate limiting sees the real client address.
 
 **Caddy** (`Caddyfile`):
 ```
@@ -331,14 +233,29 @@ Generate a hash with: `htpasswd -nb user password`
 
 ---
 
+## Development
+
+```bash
+npm ci
+npm test                                   # node:test against a fake Gluetun
+GLUETUN_CONTROL_URL=http://127.0.0.1:9 ALLOWED_COUNTRIES=all PORT=3999 npm start
+```
+
+CI runs the tests on Node 22 and 26 and checks that the image builds and becomes healthy.
+
+---
+
 ## Acknowledgments
 
-- **[Gluetun](https://github.com/qdm12/gluetun)** — The VPN client container this webui was built for
-- **[gluetun-monitor](https://github.com/csmarshall/gluetun-monitor)** — Great monitoring tool to pair with this webui
-- **AI-Assisted Development** — This project was built with AI assistance
+- **[Sir-Scuzza/gluetun-webui](https://github.com/Sir-Scuzza/gluetun-webui)**: the upstream project
+- **[Gluetun](https://github.com/qdm12/gluetun)**: the VPN client container this UI is built for
+- **[gluetun-monitor](https://github.com/csmarshall/gluetun-monitor)**: a monitoring tool to pair
+  with it
 
 ---
 
 ## License
 
-MIT
+Gluetarr is licensed under the **GNU Affero General Public License v3.0** (`LICENSE`). Code from
+upstream gluetun-webui remains under its MIT license (`LICENSE-UPSTREAM-MIT`); third-party assets
+are listed in `NOTICE.md`.
