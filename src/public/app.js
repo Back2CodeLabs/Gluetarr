@@ -16,16 +16,19 @@ function setEl(id, val)   { const el = document.getElementById(id); if (el) el.t
 // ---- Country flags ----
 // Flags are regional-indicator emoji built from the ISO code. Windows browsers
 // have no native flag glyphs, so style.css loads a small bundled font for them.
+// Keys are lower-case: Gluetun reports its selected countries in lower case
+// ("romania") while the catalogue and geolocation use "Romania".
 const countryCodes  = new Map();  // country name -> ISO 3166-1 alpha-2 code
 const countryLabels = new Map();  // country name -> display label (Gluetun misspells some)
+const countryKey = name => String(name).toLowerCase();
 function flagEmoji(code) {
   if (!/^[A-Za-z]{2}$/.test(code ?? '')) return '';
   return String.fromCodePoint(...[...code.toUpperCase()].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
 }
 function withFlag(name) {
   if (!name || name === '–') return name;
-  const flag  = flagEmoji(countryCodes.get(name));
-  const label = countryLabels.get(name) ?? name;
+  const flag  = flagEmoji(countryCodes.get(countryKey(name)));
+  const label = countryLabels.get(countryKey(name)) ?? name;
   return flag ? `${flag} ${label}` : label;
 }
 
@@ -186,8 +189,8 @@ function buildDashboardGroup(inst) {
     const select = group.querySelector(`#i${id}-country-select`);
     inst.countries.forEach(c => {
       const name = typeof c === 'string' ? c : c.name;   // tolerate the old API shape
-      if (c && c.code) countryCodes.set(name, c.code);
-      if (c && c.label) countryLabels.set(name, c.label);
+      if (c && c.code) countryCodes.set(countryKey(name), c.code);
+      countryLabels.set(countryKey(name), (c && c.label) || name);
       const opt = document.createElement('option');
       opt.value = name;
       opt.textContent = withFlag(name);
@@ -266,7 +269,8 @@ function updatePanel(inst, health) {
   const select = document.getElementById(`i${id}-country-select`);
   const selected = s?.provider?.server_selection?.countries?.[0];
   if (select && selected && !select.dataset.touched && !select.disabled) {
-    if ([...select.options].some(o => o.value === selected)) select.value = selected;
+    const match = [...select.options].find(o => countryKey(o.value) === countryKey(selected));
+    if (match) select.value = match.value;
   }
 
   const port = portForwarded?.ok ? (portForwarded.data?.port ?? 0) : 0;
