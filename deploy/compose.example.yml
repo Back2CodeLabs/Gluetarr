@@ -39,6 +39,9 @@ services:
       GLUETUN_API_KEY: ${GLUETUN_API_KEY}
       # Explicit list, or "all" for every Surfshark WireGuard country (src/countries.json)
       ALLOWED_COUNTRIES: all
+      # The role in gluetun-auth.config.toml.example has no "PUT /v1/vpn/status":
+      # hide the Start/Stop buttons, which could only fail
+      VPN_CONTROLS: "false"
     ports:
       - "<LAN_IP>:3000:3000"               # LAN only: the UI has no authentication
     read_only: true

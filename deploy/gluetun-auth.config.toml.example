@@ -4,7 +4,8 @@
 #
 # Read-only routes are enough for monitoring. "PUT /v1/vpn/settings" is the only
 # write permission needed for the country switch. Add "PUT /v1/vpn/status" only
-# if you want the Start/Stop buttons to work.
+# if you want the Start/Stop buttons to work (otherwise set VPN_CONTROLS=false on
+# the web UI to hide them).
 [[roles]]
 name = "webui"
 routes = [

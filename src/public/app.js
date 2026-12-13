@@ -173,8 +173,13 @@ function buildDashboardGroup(inst) {
       </div>
     </div>
   `;
-  group.querySelector(`#i${id}-btn-start`).addEventListener('click', () => vpnAction(id, 'start'));
-  group.querySelector(`#i${id}-btn-stop`).addEventListener('click', () => vpnAction(id, 'stop'));
+  if (inst.vpnControls === false) {
+    // Disabled server-side (VPN_CONTROLS=false): no buttons that can only fail
+    group.querySelector('.banner-actions').remove();
+  } else {
+    group.querySelector(`#i${id}-btn-start`).addEventListener('click', () => vpnAction(id, 'start'));
+    group.querySelector(`#i${id}-btn-stop`).addEventListener('click', () => vpnAction(id, 'stop'));
+  }
 
   // Optional country switcher (only when the server exposes an allowlist)
   if (Array.isArray(inst.countries) && inst.countries.length > 0) {

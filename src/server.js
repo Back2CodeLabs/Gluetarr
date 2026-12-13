@@ -97,6 +97,11 @@ const COUNTRY_OPTIONS = ALLOWED_COUNTRIES
   .sort((a, b) => a.label.localeCompare(b.label));
 const switching = new Set(); // instance ids with a switch in progress
 
+// --- VPN start/stop buttons ---
+// VPN_CONTROLS=false hides the Start/Stop buttons and disables their routes (404).
+// Use it when Gluetun's role does not grant "PUT /v1/vpn/status".
+const VPN_CONTROLS = (process.env.VPN_CONTROLS || 'true').trim().toLowerCase() !== 'false';
+
 function buildAuthHeadersFor(instance) {
   if (instance.apiKey) {
     return { 'X-API-Key': instance.apiKey };
@@ -218,8 +223,13 @@ async function fetchInstanceHealth(instance) {
 
 // --- Instance list endpoint ---
 app.get('/api/instances', (req, res) => {
-  res.json(instances.map(({ id, name }) => ({ id, name, countries: COUNTRY_OPTIONS })));
+  res.json(instances.map(({ id, name }) => ({ id, name, countries: COUNTRY_OPTIONS, vpnControls: VPN_CONTROLS })));
 });
+
+// --- Liveness (Docker healthcheck) ---
+// Does not call Gluetun: the UI stays "healthy" while Gluetun is down or
+// restarting, and the healthcheck adds no load on Gluetun's control server.
+app.get('/api/livez', (req, res) => res.json({ ok: true }));
 
 // --- Per-instance health endpoint ---
 app.get('/api/:instanceId/health', async (req, res) => {
@@ -323,6 +333,7 @@ const countryLimiter = rateLimit({
   message: { ok: false, error: 'Too many requests, please try again later.' },
 });
 
+// Write routes: refuse requests sent by another site's page (browsers set Origin).
 function requireSameOrigin(req, res, next) {
   const origin = req.headers.origin;
   if (origin) {
@@ -330,11 +341,20 @@ function requireSameOrigin(req, res, next) {
     try { host = new URL(origin).host; } catch (_) {}
     if (host !== req.headers.host) return res.status(403).json({ ok: false, error: 'Forbidden origin' });
   }
+  next();
+}
+
+function requireJson(req, res, next) {
   if (!req.is('application/json')) return res.status(415).json({ ok: false, error: 'JSON body required' });
   next();
 }
 
-app.put('/api/:instanceId/vpn/country', countryLimiter, requireSameOrigin, async (req, res) => {
+function requireVpnControls(req, res, next) {
+  if (!VPN_CONTROLS) return res.status(404).json({ ok: false, error: 'VPN controls are disabled' });
+  next();
+}
+
+app.put('/api/:instanceId/vpn/country', countryLimiter, requireSameOrigin, requireJson, async (req, res) => {
   const instance = resolveInstance(req.params.instanceId);
   if (!instance) return res.status(400).json({ ok: false, error: 'Unknown instance ID' });
   if (ALLOWED_COUNTRIES.length === 0) {
@@ -366,13 +386,9 @@ app.put('/api/:instanceId/vpn/country', countryLimiter, requireSameOrigin, async
   }
 });
 
-// --- Per-instance VPN control ---
-app.put('/api/:instanceId/vpn/:action', vpnActionLimiter, async (req, res) => {
-  const instance = resolveInstance(req.params.instanceId);
-  if (!instance) return res.status(400).json({ ok: false, error: 'Unknown instance ID' });
-  const { action } = req.params;
-  const allowed = ['start', 'stop'];
-  if (!allowed.includes(action)) {
+// --- VPN start/stop (Gluetun PUT /v1/vpn/status) ---
+async function vpnAction(instance, action, res) {
+  if (!['start', 'stop'].includes(action)) {
     return res.status(400).json({ ok: false, error: 'Invalid action. Use start or stop.' });
   }
   try {
@@ -387,28 +403,17 @@ app.put('/api/:instanceId/vpn/:action', vpnActionLimiter, async (req, res) => {
     console.error(`[upstream][${instance.id}]`, err.message);
     res.status(502).json({ ok: false, error: 'Upstream error' });
   }
+}
+
+app.put('/api/:instanceId/vpn/:action', vpnActionLimiter, requireVpnControls, requireSameOrigin, (req, res) => {
+  const instance = resolveInstance(req.params.instanceId);
+  if (!instance) return res.status(400).json({ ok: false, error: 'Unknown instance ID' });
+  return vpnAction(instance, req.params.action, res);
 });
 
-// --- Legacy VPN control (instance 1) ---
-app.put('/api/vpn/:action', vpnActionLimiter, async (req, res) => {
-  const { action } = req.params;
-  const allowed = ['start', 'stop'];
-  if (!allowed.includes(action)) {
-    return res.status(400).json({ ok: false, error: 'Invalid action. Use start or stop.' });
-  }
-  try {
-    const data = await gluetunFetch(
-      instances[0],
-      '/v1/vpn/status',
-      'PUT',
-      { status: action === 'start' ? 'running' : 'stopped' }
-    );
-    res.json({ ok: true, data });
-  } catch (err) {
-    console.error('[upstream]', err.message);
-    res.status(502).json({ ok: false, error: 'Upstream error' });
-  }
-});
+// Legacy route (instance 1)
+app.put('/api/vpn/:action', vpnActionLimiter, requireVpnControls, requireSameOrigin, (req, res) =>
+  vpnAction(instances[0], req.params.action, res));
 
 // 404 for undefined /api/* routes – must come before SPA catch-all
 app.use('/api/', (req, res) => res.status(404).json({ ok: false, error: 'Not found' }));

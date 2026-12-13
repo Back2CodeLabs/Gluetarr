@@ -104,7 +104,7 @@ gluetun-webui:
   cap_drop:
     - ALL
   healthcheck:
-    test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+    test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/livez"]
     interval: 30s
     timeout: 5s
     start_period: 10s
