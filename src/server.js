@@ -172,6 +172,31 @@ async function gluetunFetch(instance, endpoint, method = 'GET', body = null, { t
   }
 }
 
+// Gluetun's GET /v1/vpn/settings returns every VPN setting unfiltered, including
+// the WireGuard private key, the pre-shared key and the OpenVPN credentials.
+// The UI has no authentication, so only the fields it displays are forwarded.
+function publicVpnSettings(settings) {
+  const str = v => (typeof v === 'string' ? v : null);
+  const list = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string') : []);
+  const sel = settings?.provider?.server_selection || {};
+  return {
+    type: str(settings?.type),
+    provider: {
+      name: str(settings?.provider?.name),
+      server_selection: {
+        countries: list(sel.countries),
+        cities: list(sel.cities),
+        hostnames: list(sel.hostnames),
+        names: list(sel.names),
+      },
+    },
+  };
+}
+
+function fetchVpnSettings(instance) {
+  return gluetunFetch(instance, '/v1/vpn/settings').then(publicVpnSettings);
+}
+
 // --- Helper: aggregate health for one instance ---
 // Returns { timestamp, vpnStatus, publicIp, portForwarded, dnsStatus, vpnSettings, allFailed }
 // allFailed = true if ALL 5 checks failed (service is completely unreachable)
@@ -181,7 +206,7 @@ async function fetchInstanceHealth(instance) {
     gluetunFetch(instance, '/v1/publicip/ip'),
     gluetunFetch(instance, '/v1/portforward'),
     gluetunFetch(instance, '/v1/dns/status'),
-    gluetunFetch(instance, '/v1/vpn/settings'),
+    fetchVpnSettings(instance),
   ]);
   results.forEach(r => { if (r.status === 'rejected') console.error(`[upstream][${instance.id}]`, r.reason?.message); });
   const [vpnStatus, publicIp, portForwarded, dnsStatus, vpnSettings] = results.map(r =>
@@ -251,7 +276,7 @@ app.get('/api/portforwarded', async (req, res) => {
 
 app.get('/api/settings', async (req, res) => {
   try {
-    const data = await gluetunFetch(instances[0], '/v1/vpn/settings');
+    const data = await fetchVpnSettings(instances[0]);
     res.json({ ok: true, data });
   } catch (err) {
     console.error('[upstream]', err.message);
@@ -399,7 +424,12 @@ app.use((err, req, res, next) => {
   res.status(500).json({ ok: false, error: 'Internal server error' });
 });
 
-app.listen(PORT, () => {
-  console.log(`Gluetun Web UI running on port ${PORT}`);
-  instances.forEach(inst => console.log(`  [${inst.id}] ${inst.name} → ${inst.url}`));
-});
+// Listen only when run directly (node src/server.js); tests import the app.
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Gluetun Web UI running on port ${PORT}`);
+    instances.forEach(inst => console.log(`  [${inst.id}] ${inst.name} → ${inst.url}`));
+  });
+}
+
+module.exports = { app, publicVpnSettings };
